@@ -1,0 +1,82 @@
+server:
+  port: 8088
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+      enabled: true
+
+spring:
+  application:
+    name: health_ai
+
+  # ====== Redis (对话记忆) ======
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+
+  # ====== MySQL 数据源 ======
+  datasource:
+    url: jdbc:mysql://localhost:3306/health?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # ====== Ollama 本地嵌入模型 ======
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      embedding:
+        options:
+          model: batiai/qwen3-embedding:8b
+      chat:
+        enabled: false   # 对话不用Ollama
+
+    # ====== DashScope (Spring AI Alibaba, 支持 deepseek-v3) ======
+    dashscope:
+      api-key: ${aliQwen-api}
+      chat:
+        options:
+          model: deepseek-v3
+
+    # ====== Milvus 向量数据库 ======
+    milvus:
+      client:
+        host: ${MILVUS_HOST:192.168.10.109}
+        port: 19530
+        username: ""
+        password: ""
+      database-name: health
+      collection-name: health_knowledge
+      initialize-schema: true
+      embedding-dimension: 4096     # qwen3-embedding:8b 输出维度
+      index-type: IVF_FLAT
+      metric-type: COSINE
+
+# ====== MyBatis ======
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.qinlin.pojo
+  configuration:
+    map-underscore-to-camel-case: true
+
+# ====== Dubbo (新版) ======
+dubbo:
+  application:
+    name: health_ai
+    qos-enable: false
+  registry:
+    address: zookeeper://127.0.0.1:2181
+  protocol:
+    name: dubbo
+    port: 20890
+  provider:
+    timeout: 30000   # 向量同步涉及 Milvus 写入 + embedding，默认 1s 远远不够
+
+# ====== 日志 ======
+logging:
+  level:
+    com.qinlin: debug
+    org.springframework.ai: debug

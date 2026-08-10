@@ -1,0 +1,12 @@
+server:
+  port: 85
+spring:
+# security
+  security:
+    user:
+#用户名 — 通过环境变量配置，保护敏感信息不上传Git
+      name: ${SECURITY_USER_NAME:zhangsan}
+#密码
+      password: ${SECURITY_USER_PASSWORD:}
+#权限
+      roles: USER

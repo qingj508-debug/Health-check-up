@@ -1,0 +1,18 @@
+server:
+  port: 88
+spring:
+  application:
+    name: health_jobs
+  redis:
+    host: 127.0.0.1
+    password: ${REDIS_PASSWORD:}
+#dubbo
+dubbo:
+  application:
+    name: health_jobs
+    qos-port: 22225
+  registry:
+    address: zookeeper://127.0.0.1:2181
+  consumer:
+    timeout: 600000
+    check: false

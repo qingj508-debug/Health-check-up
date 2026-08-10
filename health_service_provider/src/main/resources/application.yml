@@ -1,0 +1,85 @@
+# 应用名称
+server:
+  port: 81
+spring:
+  application:
+    name: health_service_provider
+  datasource:
+    url: jdbc:mysql://localhost:3306/health?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    druid:
+      #数据源其他配置
+      initialSize: 5
+      minIdle: 5
+      maxActive: 20
+      maxWait: 60000
+      timeBetweenEvictionRunsMillis: 60000
+      minEvictableIdleTimeMillis: 300000
+      validationQuery: SELECT 1 FROM DUAL
+      testWhileIdle: true
+      testOnBorrow: false
+      testOnReturn: false
+      poolPreparedStatements: true
+      #配置监控统计拦截的filters，去掉后监控界面sql无法统计，'wall'用于防火墙
+      filters: stat,wall,log4j
+      maxPoolPreparedStatementPerConnectionSize: 20
+      useGlobalDataSourceStat: true
+      connectionProperties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=500
+  jackson:
+    date-format: yyyy-MM-dd
+    time-zone: GMT+8
+  #redis配置
+  redis:
+    host: 127.0.0.1
+    password: ${REDIS_PASSWORD:}
+  freemarker:
+    # 模板后缀名
+    suffix: .ftl
+    # 文档类型
+    content-type: text/html
+    # 页面编码
+    charset: UTF-8
+    # 页面缓存
+    cache: false
+    # 模板路径
+    template-loader-path: classpath:/templates/
+#freemarker文件输出地址（通过环境变量配置，避免本地路径泄露）
+out_put_path: ${FREEMARKER_OUTPUT_PATH:./static/pages}
+mybatis:
+  # 指定全局配置文件位置
+  config-location: classpath:mybatis/mybatis-config.xml
+  # 指定sql映射文件位置
+  mapper-locations: classpath:mybatis/mapper/*.xml
+  type-aliases-package: com.qinlin.pojo,com.qinlin.entity
+#dubbo
+dubbo:
+  security:
+    serialize:
+      check-status: WARN   # 关闭 Dubbo 3.3 严格序列化校验
+  #设置服务器应用名称
+  application:
+    name: health_service_provider
+    qos-port: 22222
+  #指定注册中心
+  registry:
+    address: zookeeper://127.0.0.1:2181
+  #指定通讯协议和端口,指定暴露服务的端口，如果不指定默认为20880
+  protocol:
+    port: 20888
+    name: dubbo
+  #添加monitor监控
+  monitor: registry
+  consumer:
+    timeout: 30000   # 向量同步调用 health_ai 涉及 Milvus 写入，默认 1s 不够
+#分页插件配置
+pagehelper:
+  helper-dialect: mysql
+  reasonable: true
+  support-methods-arguments: true
+  params: count=counSql
+#显示日志
+logging:
+  level:
+    com.qinlin: debug

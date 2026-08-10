@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.qinlin.dao.OrderDao" >
+    <resultMap id="baseResultMap" type="com.qinlin.pojo.Order">
+        <id column="id" property="id"/>
+        <result column="member_id" property="memberId"/>
+        <result column="orderDate" property="orderDate"/>
+        <result column="orderType" property="orderType"/>
+        <result column="orderStatus" property="orderStatus"/>
+        <result column="setmeal_id" property="setmealId"/>
+    </resultMap>
+    <!--新增-->
+    <insert id="add" parameterType="com.qinlin.pojo.Order">
+        <selectKey resultType="java.lang.Integer" order="AFTER"
+                   keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        insert into
+        t_order
+        (member_id,orderDate,orderType,orderStatus,setmeal_id)
+        values
+        (#{memberId},#{orderDate},#{orderType},#{orderStatus},#{setmealId})
+    </insert>
+    <!--动态条件查询-->
+    <select id="findByCondition"
+            parameterType="com.qinlin.pojo.Order"
+            resultMap="baseResultMap">
+        select * from t_order
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="memberId != null">
+                and member_id = #{memberId}
+            </if>
+            <if test="orderDate != null">
+                and orderDate = #{orderDate}
+            </if>
+            <if test="orderType != null">
+                and orderType = #{orderType}
+            </if>
+            <if test="orderStatus != null">
+                and orderStatus = #{orderStatus}
+            </if>
+            <if test="setmealId != null">
+                and setmeal_id = #{setmealId}
+            </if>
+        </where>
+    </select>
+    <!--根据预约id查询预约信息，包括体检人信息、套餐信息-->
+    <select id="findById4Detail" parameterType="int" resultType="map">
+        select m.name as member, s.name as setmeal, o.orderDate as orderDate, o.orderType as orderType
+        from t_order o, t_member m, t_setmeal s
+        where o.member_id = m.id and o.setmeal_id = s.id and o.id = #{id}
+    </select>
+    <!-- 预约总数 -->
+    <select id="findOrderTotalCount" resultType="int">
+        select count(id) from t_order
+    </select>
+    <!-- 今日预约数 -->
+    <select id="findTodayOrderCount" parameterType="string" resultType="int">
+        select count(id) from t_order where DATE(orderDate) = #{value}
+    </select>
+    <!-- 今日到诊数 -->
+    <select id="findTodayVisitsCount" parameterType="string" resultType="int">
+        select count(id) from t_order where DATE(orderDate) = #{value} and orderStatus = '已到诊'
+    </select>
+    <!-- 近30天每日预约趋势 -->
+    <select id="findDailyOrderCount" resultType="map">
+        SELECT DATE(orderDate) AS date, COUNT(id) AS count
+        FROM t_order
+        WHERE orderDate >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        GROUP BY date ORDER BY date
+    </select>
+    <!-- 预约状态分布 -->
+    <select id="findOrderStatusDistribution" resultType="map">
+        SELECT orderStatus AS name, COUNT(id) AS value
+        FROM t_order
+        GROUP BY orderStatus
+    </select>
+    <!-- 热门套餐 Top10 -->
+    <select id="findHotSetmeals" resultType="map">
+        SELECT s.name AS name, COUNT(o.id) AS count, SUM(s.price) AS revenue
+        FROM t_order o LEFT JOIN t_setmeal s ON o.setmeal_id = s.id
+        GROUP BY o.setmeal_id ORDER BY count DESC LIMIT 10
+    </select>
+    <!-- 月度营收 -->
+    <select id="findMonthlyRevenue" resultType="map">
+        SELECT DATE_FORMAT(o.orderDate, '%Y-%m') AS months, COALESCE(SUM(s.price), 0) AS revenue
+        FROM t_order o LEFT JOIN t_setmeal s ON o.setmeal_id = s.id
+        WHERE o.orderDate >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+        GROUP BY months ORDER BY months
+    </select>
+    <!-- 指定时间段预约数 -->
+    <select id="findOrderCountBetween" parameterType="map" resultType="int">
+        select count(id) from t_order
+        where orderDate between #{beginDate} and #{endDate}
+    </select>
+</mapper>
